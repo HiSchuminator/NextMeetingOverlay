@@ -17,12 +17,28 @@ namespace NextMeetingOverlay;
 public static class TmetricXlsx
 {
     private sealed record LogRow(DateTime Date, TimeSpan Start, string End, int Minutes, string Client, string Project, string Ticket, string Task,
-                                 string Note, string Tags, string Billable, string Invoiced);
+                                 string Note, string Tags, string Billable, string Invoiced)
+    {
+        /// <summary>
+        /// A break as the user tracks it in TMetric: an entry without client and project whose task or note names a break
+        /// (Pause, Mittag..., Lunch, Break). TMetric has no break feature of its own.
+        /// </summary>
+        public bool IsBreak => Client.Length == 0 && Project.Length == 0 && BreakWords.IsMatch(Task + " " + Note);
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex BreakWords =
+        new(@"\b(pause|mittag\w*|lunch|break)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     private static readonly CultureInfo German = new("de-DE");
     private static readonly string[] Titles =
-        { "Datum", "Start", "Ende", "Dauer (min)", "Dauer (h:mm)", "Kunde", "Projekt", "Ticket", "Aufgabe", "Notiz", "Tags", "Abrechenbar", "Fakturiert" };
-    private static readonly double[] Widths = { 13, 8, 9, 12, 13, 18, 18, 9, 52, 42, 16, 12, 11 };
+        { "Datum", "Start", "Ende", "Dauer (min)", "Dauer (h:mm)", "Kunde", "Projekt", "Ticket", "Aufgabe", "Notiz", "Tags", "Abrechenbar", "Fakturiert", "Pause" };
+    private static readonly double[] Widths = { 13, 8, 9, 12, 13, 18, 18, 9, 52, 42, 16, 12, 11, 8 };
+
+    /// <summary>"1:30 h" for a number of minutes.</summary>
+    private static string Hm(int minutes) => $"{minutes / 60}:{minutes % 60:00} h";
+
+    /// <summary>"ohne 1:00 h Pause" when breaks were left out of the sum, else nothing.</summary>
+    private static string BreakNote(int breakMinutes) => breakMinutes > 0 ? $"ohne {Hm(breakMinutes)} Pause" : "";
 
     // Cell styles (indexes into cellXfs of styles.xml below).
     private const int Plain = 0, Head = 1, DateS = 2, TimeS = 3, Dur = 4, MonthHead = 5, MonthLabel = 6, MonthMin = 7, MonthDur = 8, DayLabel = 9, DayMin = 10, DayDur = 11;
@@ -238,17 +254,20 @@ public static class TmetricXlsx
                         Num(e.Minutes, Plain),
                         Num(e.Minutes / 1440.0, Dur),
                         Text(e.Client, Plain), Text(e.Project, Plain), Text(e.Ticket, Plain), Text(e.Task, Plain), Text(e.Note, Plain),
-                        Text(e.Tags, Plain), Text(e.Billable, Plain), Text(e.Invoiced, Plain),
+                        Text(e.Tags, Plain), Text(e.Billable, Plain), Text(e.Invoiced, Plain), Text(e.IsBreak ? "Ja" : "", Plain),
                     });
                 }
-                int dayMinutes = day.Sum(x => x.Minutes);
+                // The sums are working time: breaks are left out and named in the label.
+                int dayMinutes = day.Where(x => !x.IsBreak).Sum(x => x.Minutes);
+                int dayBreak = day.Where(x => x.IsBreak).Sum(x => x.Minutes);
                 Row(sb, r++, Pad(new[] { Text("Tagessumme " + day.Key.ToString("ddd dd.MM.", German), DayLabel), Blank(DayLabel), Blank(DayLabel),
-                                         Num(dayMinutes, DayMin), Num(dayMinutes / 1440.0, DayDur) }, DayLabel));
+                                         Num(dayMinutes, DayMin), Num(dayMinutes / 1440.0, DayDur), Text(BreakNote(dayBreak), DayLabel) }, DayLabel));
             }
 
-            int monthMinutes = month.Sum(x => x.Minutes);
+            int monthMinutes = month.Where(x => !x.IsBreak).Sum(x => x.Minutes);
+            int monthBreak = month.Where(x => x.IsBreak).Sum(x => x.Minutes);
             Row(sb, r++, Pad(new[] { Text("Summe " + monthName, MonthLabel), Blank(MonthLabel), Blank(MonthLabel),
-                                     Num(monthMinutes, MonthMin), Num(monthMinutes / 1440.0, MonthDur) }, MonthLabel));
+                                     Num(monthMinutes, MonthMin), Num(monthMinutes / 1440.0, MonthDur), Text(BreakNote(monthBreak), MonthLabel) }, MonthLabel));
             r++;   // one empty row between months
         }
         return sb.Append("</sheetData></worksheet>").ToString();
