@@ -119,6 +119,7 @@ public partial class MainWindow : Window
             if (!Demo.Active) BuildTray();
             UpdateDisplay();
             _ = RefreshAsync();
+            if (!Demo.Active) StartBackupChecks();
             _ = RefreshTmetricAsync();
             _ = PollJohnnyAsync();
             if (Demo.Active) Dispatcher.BeginInvoke(async () => await ExportDemoScreenshotAsync(), DispatcherPriority.ApplicationIdle);
@@ -901,6 +902,8 @@ public partial class MainWindow : Window
             "TMetric", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (answer != MessageBoxResult.Yes) return;
 
+        // Deliberate: the start-up warning "token missing" must not nag about the copy that still has it.
+        _s.BackupTokenAck = ConfigBackup.LatestWithToken() is { } withToken ? Path.GetFileName(withToken.Path) : null;
         _s.TmetricToken = null;
         _s.TmetricEnabled = false;
         _tmetricData = null;
@@ -2093,6 +2096,18 @@ public partial class MainWindow : Window
         Part(Item("Jetzt aktualisieren", () => _ = RefreshTmetricAsync()));
         menu.Items.Add(tmetric);
 
+        // Safety net for the configuration: automatic copies, restore, password-protected export/import.
+        var backup = new MenuItem { Header = "Sicherung" };
+        backup.Items.Add(Check("Konfiguration automatisch sichern", () => _s.AutoBackup, () => _s.AutoBackup = !_s.AutoBackup));
+        backup.Items.Add(new Separator());
+        backup.Items.Add(Item("Einstellungen wiederherstellen …", RestoreSettingsDialog));
+        backup.Items.Add(Item("Todos wiederherstellen …", RestoreTodosDialog));
+        backup.Items.Add(Item("Sicherungsordner öffnen", OpenBackupFolder));
+        backup.Items.Add(new Separator());
+        backup.Items.Add(Item("Konfiguration exportieren (mit Passwort) …", ExportConfig));
+        backup.Items.Add(Item("Konfiguration importieren …", ImportConfig));
+        menu.Items.Add(backup);
+
         var visibility = new MenuItem { Header = "Sichtbarkeit" };
         visibility.Items.Add(Check("Bei Bildschirmfreigabe unsichtbar (Teams, Zoom, Screenshots)", () => _s.HideFromScreenShare, () => _s.HideFromScreenShare = !_s.HideFromScreenShare));
         visibility.Items.Add(Check("Bei Vollbild und Präsentationen ausblenden", () => _s.HideInFullscreen, () => _s.HideInFullscreen = !_s.HideInFullscreen));
@@ -2573,6 +2588,7 @@ public partial class MainWindow : Window
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         if (_hwnd != IntPtr.Zero) UnregisterHotkeys();
         _s.Save();
+        if (!Demo.Active) ConfigBackup.Snapshot("todos", force: true);
         if (_tray != null)
         {
             _tray.Visible = false;

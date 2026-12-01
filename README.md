@@ -37,6 +37,16 @@ Kleines Windows-Overlay, das den nächsten Outlook-Termin anzeigt – als unauff
   - **Nur Lesen:** Das Overlay liest ausschließlich deine Arbeitszeit und den laufenden Vorgang. Es ändert nie etwas in TMetric – Timer starten, wechseln und beenden machst du in TMetric selbst.
   - Abgefragt wird alle 30 Sekunden und sofort beim Aufklappen. Der Knopf **↻** (oder Rechtsklick → „Jetzt aktualisieren“) lädt Kalender und TMetric sofort neu.
 
+## Sicherung der Konfiguration
+
+Rechtsklick → **Sicherung**. Einstellungen und Todos liegen als `settings.json` und `todos.json` im Ordner `NextMeetingOverlay-Daten`.
+
+- **Automatische Sicherung (standardmäßig an):** Bei jeder echten Änderung (Kalender, Filter, TMetric …) legt das Overlay eine Kopie im Ordner `Sicherungen` daneben ab. Das Verschieben des Fensters oder das Ausblenden eines Termins zählt nicht. Behalten werden die letzten 10 Stände, je der erste und letzte Stand der letzten 14 Tage und der letzte Stand mit TMetric-Token. Die Todos werden höchstens alle 10 Minuten gesichert.
+- **Wiederherstellen:** „Einstellungen wiederherstellen …“ und „Todos wiederherstellen …“ zeigen die Stände mit Datum; der jetzige Stand wird vorher gesichert, das Overlay startet danach neu.
+- **Token-Warnung:** Fehlt beim Start der TMetric-Token, in einer Sicherung war er aber noch da, bietet das Overlay an, die TMetric-Einstellungen von dort zurückzuholen. „Nein“ merkt sich die Antwort für diese Sicherung.
+- **Export mit Passwort:** „Konfiguration exportieren (mit Passwort) …“ schreibt eine `.nmocfg`-Datei mit Einstellungen, Kalender-Links, TMetric-Token und Todos, verschlüsselt mit AES-256 (Schlüssel aus dem Passwort per PBKDF2). Anders als `settings.json` (Windows-Konto-gebunden) lässt sie sich auf einem anderen PC mit „Konfiguration importieren …“ einlesen. Das Passwort wird nirgends gespeichert – ohne es ist die Datei nicht mehr zu öffnen.
+- Die Sicherungskopien enthalten Token und Links in der Windows-Verschlüsselung (nur dein Konto auf diesem PC kann sie lesen); den Ordner `Sicherungen` trotzdem nicht weitergeben.
+
 ## Kalender
 
 Rechtsklick → **Kalender …**: beliebig viele Kalender eintragen, einzeln ein- und ausschalten. Die Termine aller eingeschalteten Kalender werden zusammen angezeigt; steht derselbe Termin in mehreren Kalendern, erscheint er nur einmal. Bei mehr als einem Kalender steht dessen Name beim Termin (z. B. „Arbeit“, „Privat“). Ist ein Kalender nicht erreichbar, laufen die anderen weiter – der Hinweis steht im Tooltip.

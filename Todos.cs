@@ -90,12 +90,14 @@ public static class TodoStore
 
     public static void Save(List<TodoItem> todos)
     {
+        if (ConfigBackup.Frozen) return;   // restarting after a restore/import
         try
         {
             Directory.CreateDirectory(Settings.DataDirectory);
             File.WriteAllText(FilePath, JsonSerializer.Serialize(todos, Options));
         }
-        catch { /* not critical */ }
+        catch { return; /* not critical */ }
+        ConfigBackup.Snapshot("todos");
     }
 }
 

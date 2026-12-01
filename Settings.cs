@@ -96,6 +96,11 @@ public sealed class Settings
         set => TmetricTokenProtected = Protect(value);
     }
 
+    // Backup of settings.json and todos.json (folder "Sicherungen"), see ConfigBackup.
+    public bool AutoBackup { get; set; } = true;
+    /// <summary>File name of the backup whose TMetric token the user declined to restore - the start-up warning stays quiet for it.</summary>
+    public string? BackupTokenAck { get; set; }
+
     // Mini mode: small traffic-light pill, details on hover/click
     public bool MiniMode { get; set; } = true;
     public bool AutoExpandAtStart { get; set; } = true;
@@ -215,17 +220,25 @@ public sealed class Settings
         catch { /* corrupt file -> defaults */ }
         settings ??= new Settings();
         settings.Migrate();
+        ConfigBackup.Enabled = settings.AutoBackup;
         return settings;
     }
 
+    internal static string Serialize(Settings settings) => JsonSerializer.Serialize(settings, Options);
+
+    internal static Settings? Deserialize(string json) => JsonSerializer.Deserialize<Settings>(json, Options);
+
     public void Save()
     {
+        if (ConfigBackup.Frozen) return;   // restarting after a restore/import: the files on disk are the truth now
         try
         {
             Directory.CreateDirectory(Dir);
             File.WriteAllText(FilePath, JsonSerializer.Serialize(this, Options));
         }
-        catch { /* not critical */ }
+        catch { return; /* not critical */ }
+        ConfigBackup.Enabled = AutoBackup;
+        ConfigBackup.Snapshot("settings");
     }
 
     /// <summary>Snapshot handed to the Outlook thread so UI toggles can't race with a running read.</summary>

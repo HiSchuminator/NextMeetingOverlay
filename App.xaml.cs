@@ -22,6 +22,13 @@ public partial class App : Application
             Settings.Profile = "demo";   // never touches the real settings
         }
 
+        // Restart after a restore/import: the old instance is still shutting down - wait for it, then take its place.
+        int waitArg = Array.IndexOf(e.Args, "--wait-pid");
+        if (waitArg >= 0 && waitArg + 1 < e.Args.Length && int.TryParse(e.Args[waitArg + 1], out var oldPid))
+        {
+            try { System.Diagnostics.Process.GetProcessById(oldPid).WaitForExit(15000); } catch { /* already gone */ }
+        }
+
         _singleInstance = new Mutex(true, @"Local\NextMeetingOverlay_SingleInstance" + Settings.Profile, out var isFirst);
         if (!isFirst)
         {
