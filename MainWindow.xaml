@@ -36,6 +36,9 @@
             <Ellipse x:Name="MiniDot" Width="10" Height="10" Fill="#3DDC84" VerticalAlignment="Center"/>
             <TextBlock x:Name="MiniText" Margin="7,0,0,0" FontSize="12.5" FontWeight="SemiBold"
                        Foreground="White" VerticalAlignment="Center"/>
+            <!-- Title of the shown meeting, shortened with "…" when it does not fit (optional) -->
+            <TextBlock x:Name="MiniTitle" Margin="6,0,0,0" FontSize="12" Foreground="#D9FFFFFF" MaxWidth="170"
+                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Visibility="Collapsed"/>
             <Border x:Name="MiniOverlap" Margin="6,0,0,0" Padding="4,0" CornerRadius="6" Background="#33FFFFFF"
                     VerticalAlignment="Center" Visibility="Collapsed">
                 <TextBlock x:Name="MiniOverlapText" FontSize="11" FontWeight="SemiBold" Foreground="White"/>

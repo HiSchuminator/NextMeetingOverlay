@@ -61,6 +61,8 @@ public sealed class Settings
     // Display
     public bool ShowFollowUp { get; set; } = true;
     public bool Compact { get; set; } = false;
+    /// <summary>Title of the next meeting after the time in the small pill (cut with "…").</summary>
+    public bool ShowMiniTitle { get; set; } = true;
     public bool DetectJoinLink { get; set; } = true;
     public bool ShowJohnnyButton { get; set; } = true;
     public bool ShowDayOverview { get; set; } = true;

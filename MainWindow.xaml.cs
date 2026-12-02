@@ -419,6 +419,12 @@ public partial class MainWindow : Window
         }
         MiniPill.ToolTip = main == null ? _status ?? "Keine anstehenden Termine" : null;
 
+        // Title of the shown meeting right after the time ("in 25 min · Daily Standup"), cut with "…" when long.
+        var miniTitle = main != null && _s.ShowMiniTitle
+            ? main.Subject.Replace("\r", " ").Replace("\n", " ").Trim() : "";
+        MiniTitle.Text = miniTitle.Length > 0 ? "· " + miniTitle : "";
+        MiniTitle.Visibility = miniTitle.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+
         // "+1": meetings overlapping the shown one (same rule as the parallel rows in the card).
         int overlapCount = main == null || !_s.ShowOverlaps ? 0
             : VisibleMeetings().Count(m => m != main && m.End > now && m.Start >= main.Start && m.Start < main.End);
@@ -2047,6 +2053,7 @@ public partial class MainWindow : Window
         view.Items.Add(Check("Todos anzeigen", () => _s.ShowTodos, () => { _s.ShowTodos = !_s.ShowTodos; _todoSignature = null; }));
         view.Items.Add(Check("Tagesübersicht beim Darüberfahren", () => _s.ShowDayOverview, () => _s.ShowDayOverview = !_s.ShowDayOverview));
         view.Items.Add(Check("Kompakt (eine Zeile)", () => _s.Compact, () => _s.Compact = !_s.Compact));
+        view.Items.Add(Check("Termintitel in der kleinen Pille", () => _s.ShowMiniTitle, () => _s.ShowMiniTitle = !_s.ShowMiniTitle));
         view.Items.Add(Check("Teams-/Zoom-Link erkennen („Beitreten“)", () => _s.DetectJoinLink, () => _s.DetectJoinLink = !_s.DetectJoinLink));
         var opacity = new MenuItem { Header = "Deckkraft" };
         foreach (var value in new[] { 1.0, 0.95, 0.85, 0.75, 0.6 })
